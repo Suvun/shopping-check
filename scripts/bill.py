@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,9 +28,13 @@ def clean(s):
     return "".join(unicodedata.normalize("NFKC", s).split()).replace("−", "-")
 
 
+_ASCII_WIDTH = {n: n - 0xFEE0 for n in range(0xFF01, 0xFF5F)}
+
+
 def product_line(s):
-    # Keep word boundaries: "T26 26cm" and "T262 6cm" must not collide.
-    return " ".join(unicodedata.normalize("NFKC", s).split())
+    # Width and spacing may vary. Compatibility folding loses distinctions
+    # such as 10² vs 102, and a missing word boundary can change a model code.
+    return " ".join(unicodedata.normalize("NFC", s.translate(_ASCII_WIDTH)).split())
 
 
 LABELS = {"商品合计": "gross", "商品总额": "gross", "商品优惠": "off", "优惠合计": "off",
@@ -140,6 +145,8 @@ def ocr(paths):
     files = [Path(p).resolve(strict=True) for p in paths]
     if any(not f.is_file() or f.suffix.lower() not in {".png", ".jpg", ".jpeg"} for f in files):
         raise ValueError("仅接受本地 PNG 或 JPEG 文件")
+    if not shutil.which("swift") or not Path(__file__).with_name("read.swift").is_file():
+        raise ValueError("本地 OCR 需要 Swift 和 read.swift，可改用 --text 输入脱敏文字摘要")
     with tempfile.TemporaryDirectory() as cache:
         result = subprocess.run(["swift", "-module-cache-path", cache,
                                  str(Path(__file__).with_name("read.swift")), *map(str, files)],

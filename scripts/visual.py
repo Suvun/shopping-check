@@ -4,6 +4,7 @@ import json
 import re
 import struct
 import subprocess
+import unicodedata
 from pathlib import Path
 
 import bill
@@ -18,8 +19,11 @@ def ensure(ok):
 
 
 def target(name):
-    ensure(type(name) is str and name == bill.product_line(name) and 1 <= len(name) <= 80
-           and not re.search(r"[\x00-\x1f\u202a-\u202e\u2066-\u2069]|\d{11}|@|https?:|收货|电话|地址|订单号|手机号", name, re.I))
+    ensure(type(name) is str and name == bill.product_line(name) and 1 <= len(name) <= 80)
+    # Retain the broader privacy check independently of product identity.
+    screening = unicodedata.normalize("NFKC", name)
+    ensure(len(screening) <= 80 and not re.search(
+        r"[\x00-\x1f\u202a-\u202e\u2066-\u2069]|\d{11}|@|https?:|收货|电话|地址|订单号|手机号", screening, re.I))
     return dict(kind="visual", name=name)
 
 

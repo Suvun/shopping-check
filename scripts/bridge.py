@@ -1,6 +1,5 @@
 """One foreground shopping request. Chrome launches a short-lived stdio relay per click."""
 import argparse
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -12,6 +11,11 @@ import struct
 import sys
 import time
 import tempfile
+
+try:
+    import fcntl
+except ImportError:
+    raise SystemExit("当前系统不支持本机扩展接口，可改用脱敏文字摘要和 bill.py --text")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import basket

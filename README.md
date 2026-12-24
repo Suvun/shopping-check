@@ -13,6 +13,8 @@ mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/starCarlos/shopping-check.git "$HOME/.agents/skills/shopping-check"
 ```
 
+使用发布页下载的 ZIP 时，将 `SKILL.md`、`scripts/`、`references/` 和 `agents/` 一起放入技能目录。检查 `~/.agents/skills/shopping-check/SKILL.md` 存在，避免多套一层目录。若已安装同名版本，先核对差异，保留本地修改。
+
 把下面这句粘贴到 **Codex 对话框**。如果找不到 `$shopping-check`，重启 Codex 后再试。
 
 ```text
@@ -71,4 +73,12 @@ python3 -B scripts/basket.py references/example.json
 - [会员与等待成本](references/decision.md)说明如何比较本次应付和未来计划内的支出。
 - [查价流程](SKILL.md)说明如何核对来源和规格。`lookup.py` 只整理商品链接和搜索入口，现价由 Codex 联网读取。仓库不包含配套扩展或消费账本。
 
-在 Skill 目录运行 `python3 -B -m unittest discover -s tests -v` 可执行离线测试。
+公开报价依赖宿主的浏览工具。没有浏览器或无法登录时，可直接给出脱敏价目和优惠条件。没有 Python 时，可以请助手列出少量备选方案的算式。无需安装浏览器扩展。仓库的可选本机接口仅用于已经配置的扩展，依赖 Unix 套接字和 fcntl，Windows 用户可直接用文字核账。
+
+在 Git 仓库根目录运行 `python3 -B -m unittest discover -s tests -v` 可执行离线测试。
+
+## 安装包与许可
+
+[下载 v1.0.0](https://github.com/starCarlos/shopping-check/releases/tag/skill-v1.0.0) 并对照 SHA256SUMS 校验。把 ZIP 解压到新建的 `shopping-check` 文件夹，确认 `shopping-check/SKILL.md` 位于技能目录下。如果已经安装同名技能，请先比较版本。
+
+GitHub 源码和这里提供的 ZIP 使用 [MIT](LICENSE)。ClawHub 单独分发的 `shopping-check` 完整技能包另按 MIT-0 授权。许可仅适用于分发的技能内容，不涉及使用者的材料。
