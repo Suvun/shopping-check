@@ -10,7 +10,7 @@
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
-git clone https://github.com/starCarlos/shopping-check.git "$HOME/.agents/skills/shopping-check"
+git clone https://github.com/Suvun/shopping-check.git "$HOME/.agents/skills/shopping-check"
 ```
 
 使用发布页下载的 ZIP 时，将 `SKILL.md`、`scripts/`、`references/` 和 `agents/` 一起放入技能目录。检查 `~/.agents/skills/shopping-check/SKILL.md` 存在，避免多套一层目录。若已安装同名版本，先核对差异，保留本地修改。
@@ -79,6 +79,6 @@ python3 -B scripts/basket.py references/example.json
 
 ## 安装包与许可
 
-[下载 v1.0.0](https://github.com/starCarlos/shopping-check/releases/tag/skill-v1.0.0) 并对照 SHA256SUMS 校验。把 ZIP 解压到新建的 `shopping-check` 文件夹，确认 `shopping-check/SKILL.md` 位于技能目录下。如果已经安装同名技能，请先比较版本。
+[下载 v1.0.0](https://github.com/Suvun/shopping-check/releases/tag/skill-v1.0.0) 并对照 SHA256SUMS 校验。把 ZIP 解压到新建的 `shopping-check` 文件夹，确认 `shopping-check/SKILL.md` 位于技能目录下。如果已经安装同名技能，请先比较版本。
 
 GitHub 源码和这里提供的 ZIP 使用 [MIT](LICENSE)。ClawHub 单独分发的 `shopping-check` 完整技能包另按 MIT-0 授权。许可仅适用于分发的技能内容，不涉及使用者的材料。
