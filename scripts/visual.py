@@ -10,7 +10,10 @@ from pathlib import Path
 import bill
 
 MAX_MESSAGE = 3 * 1024 * 1024
-DETAIL = re.compile(r"(京东价|价格|售价|会员价|券后价|预估到手价|88VIP价|PLUS价):?¥?([0-9]{1,8})(?:\.([0-9]{1,2}))?元?")
+DETAIL_LABELS = ("京东价", "价格", "售价", "会员价", "券后价", "预估到手价", "88VIP价", "PLUS价",
+                 "单买价", "单独购买", "单独购买价", "拼单价", "拼团价", "发起拼单", "百亿补贴价")
+DETAIL = re.compile("(" + "|".join(map(re.escape, DETAIL_LABELS)) +
+                    r"):?¥?([0-9]{1,8})(?:\.([0-9]{1,2}))?元?")
 
 
 def ensure(ok):
@@ -57,7 +60,7 @@ def validate(data, expected):
         if record["type"] == "detail":
             ensure(set(record) == {"type","simulated","label","price"} and type(record["price"]) is int
                    and 0 < record["price"] < 10**10 and type(record["label"]) is str
-                   and record["label"] in ("京东价","价格","售价","会员价","券后价","预估到手价","88VIP价","PLUS价"))
+                   and record["label"] in DETAIL_LABELS)
         else:
             ensure(record["type"] == "bill")
             fields = {k:v for k,v in record.items() if k not in ("type", "simulated")}

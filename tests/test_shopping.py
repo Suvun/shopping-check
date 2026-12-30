@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,7 +24,11 @@ class ShoppingTests(unittest.TestCase):
     def test_search_is_not_a_quote(self):
         result = self.output(invoke("lookup", "--", "罗技 M90 黑色"))
         self.assertEqual(result["status"], "search_only")
-        self.assertEqual(len(result["public_search"]), 2)
+        query = quote("罗技 M90 黑色")
+        self.assertEqual(result["public_search"], [
+            "https://search.jd.com/Search?keyword=" + query,
+            "https://s.taobao.com/search?q=" + query,
+            "https://mobile.yangkeduo.com/search_result.html?search_key=" + query])
         self.assertNotIn("price", result)
 
     def test_item_and_sku(self):
@@ -42,6 +47,58 @@ class ShoppingTests(unittest.TestCase):
         for path, sku in [("123", "123"), ("product/Example_123", None)]:
             result = self.output(invoke("lookup", "--", f"https://item.jd.com/{path}.html"))
             self.assertEqual(result["sku_id"], sku)
+
+    def test_pdd_public_identifiers_only(self):
+        for path in ("mobile.yangkeduo.com/goods.html", "mobile.yangkeduo.com/goods2.html",
+                     "mobile.pinduoduo.com/goods.html"):
+            with self.subTest(path=path):
+                url = f"http://{path}?share_uid=private&goods_id=123&skuId=45&group_order_id=67#private"
+                result = self.output(invoke("lookup", "-", text=url + "\n"))
+                self.assertEqual(result, dict(status="link_only", platform="拼多多", item_id="123",
+                                              goods_id="123", sku_id="45",
+                                              url=f"https://{path}?goods_id=123&sku_id=45"))
+                item = self.output(invoke("lookup", "--", f"https://{path}?goods_id=123&ps=private"))
+                self.assertIsNone(item["sku_id"])
+                self.assertEqual(item["url"], f"https://{path}?goods_id=123")
+
+    def test_pdd_unresolved_inputs_are_never_searched(self):
+        base = "https://mobile.yangkeduo.com/goods.html?"
+        links = [base + query for query in (
+            "ps=private", "goods_id=0", "goods_id=１２", "goods_id=1&goods_id=2",
+            "goods_id=1&goodsId=2", "goods_id=1&sku_id=", "goods_id=1&sku_id=0",
+            "goods_id=1&sku_id=2&skuId=3", "goods_id=1&%67oods_id=2")]
+        links.extend(["https://p.pinduoduo.com/private", "复制拼多多口令private",
+                      "https://mobile.yangkeduo.com.example.org/goods.html?goods_id=1",
+                      "https://mobile.yangkeduo.com@other.example/goods.html?goods_id=1",
+                      "打开p.pinduoduo.com查看private", "分享 " + base + "goods_id=1"])
+        for link in links:
+            with self.subTest(link=link):
+                run = invoke("lookup", "-", text=link)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertFalse(run.stdout)
+                self.assertNotIn("private", run.stderr)
+
+    def test_pdd_detail_preserves_conditions(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            import visual
+            name = "中性笔 12支"
+            expected = visual.target(name)
+            for label in ("单买价", "单独购买", "拼单价", "拼团价", "发起拼单", "百亿补贴价", "京东价", "88VIP价"):
+                record = visual.parse(["商品详情", name, label + " ¥19.90"], name)
+                data = visual.validate(dict(**expected, records=[record]), expected)
+                self.assertEqual(visual.result(data)["status"], "ocr_detail_only")
+                self.assertEqual((record["label"], record["price"]), (label, 1990))
+            for ambiguous in ("百亿补贴 9.90", "拼单价 9.9起", "拼团价9.9单买价12", "拼单价0"):
+                with self.assertRaises(ValueError):
+                    visual.parse(["商品详情", name, ambiguous], name)
+        finally:
+            sys.path.pop(0)
+
+    def test_taobao_link(self):
+        link = "https://item.taobao.com/item.htm?id=12"
+        item = self.output(invoke("lookup", "--", link + "&spm=test"))
+        self.assertEqual((item["platform"], item["url"]), ("淘宝", link))
 
     def test_net_savings(self):
         result = self.output(invoke("basket", "references/example.json"))
